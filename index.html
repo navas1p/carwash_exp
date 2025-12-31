@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Express Auto Wash - Mobile Demo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      --secondary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --bg: #0f172a;
+      --card: #0b1222;
+      --panel: #111827;
+      --border: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+    }
+    .app-shell {
+      width: min(430px, 100%);
+      background: var(--card);
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 820px;
+      max-height: 820px;
+      position: relative;
+    }
+    .app-header {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px 16px;
+      background: #f1f5f9;
+      color: #0f172a;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+    .app-header img { height: 38px; width: auto; }
+    .app-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .app-body::-webkit-scrollbar {
+      display: none;
+    }
+    .hero {
+      position: relative;
+      height: 220px;
+      overflow: hidden;
+    }
+    .hero-slide {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+    .hero-slide.active { opacity: 1; }
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(15,23,42,0) 20%, rgba(15,23,42,0.8) 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 18px;
+      gap: 6px;
+    }
+    .hero h2 { margin: 0; font-size: 1.3rem; }
+    .hero p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .section {
+      padding: 16px;
+      background: var(--card);
+    }
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin: 0 0 12px;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .card-grid .btn { margin-left: auto; margin-right: auto; }
+    .offer-card {
+      background: linear-gradient(145deg, #1e293b, #334155);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      padding: 14px;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+    }
+    .offer-card h4 { margin: 8px 0 4px; }
+    .offer-card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .price-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+    .price { font-weight: 800; font-size: 1.05rem; }
+    .btn {
+      width: 90%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-weight: 800;
+      color: #0b1120;
+      background: var(--primary-gradient);
+      cursor: pointer;
+      margin: 8px auto 0;
+    }
+    .wallet-card {
+      margin-top: 8px;
+      background: linear-gradient(135deg, #667eea, #4facfe);
+      border-radius: 16px;
+      padding: 14px;
+      color: #0b1120;
+    }
+    .wallet-balance { font-size: 1.8rem; font-weight: 800; margin: 6px 0 10px; }
+    .wallet-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .wallet-actions .btn { padding: 12px; width: 100%; cursor: pointer; }
+    .history {
+      margin-top: 10px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .history-row {
+      display: flex; justify-content: space-between;
+      color: var(--muted); font-size: 0.93rem;
+      padding: 6px 0; border-bottom: 1px solid var(--border);
+    }
+    .history-row:last-child { border-bottom: none; }
+    .cta-row { display: flex; gap: 10px; }
+    .ghost-btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0;
+      background: #0b1222;
+      border-top: 1px solid var(--border);
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      height: 72px;
+    }
+    .tab-btn {
+      padding: 10px 6px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.85rem;
+    }
+    .tab-btn svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+    .tab-btn.active {
+      color: var(--text);
+      background: rgba(255,255,255,0.04);
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-card {
+      width: min(440px, 100%);
+      background: #111827;
+      border-radius: 18px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      position: relative;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.4);
+      text-align: center;
+    }
+    .modal-card h3 { margin: 0 0 12px; }
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <img src="logo1.png" alt="Express Auto Wash">
+    </header>
+    <div class="app-body">
+      <section class="hero">
+        <div class="hero-slide active" style="background-image:url('banner1.jpg');"></div>
+        <div class="hero-slide" style="background-image:url('banner2.jpg');"></div>
+        <div class="hero-overlay">
+          <h2>Premium Car Care, Simplified</h2>
+          <p>Book services, grab offers, and keep your wallet topped up.</p>
+        </div>
+      </section>
+
+      <section class="section tab-content tab-offers active">
+        <div class="section-title">Special Offers</div>
+        <div class="card-grid">
+          <div class="offer-card">
+            <div style="font-weight:800;">Weekend Wash</div>
+            <h4>Weekend Wash Bundle</h4>
+            <p>Exterior + Interior + Tire Shine</p>
+            <div class="price-row">
+              <span class="price">AED 75</span>
+              <button class="btn">Book Now</button>
+            </div>
+          </div>
+          <div class="offer-card">
+            <div style="font-weight:800;">AC Sanitization</div>
+            <h4>AC Sanitization + Cabin Clean</h4>
+            <p>Anti-bacterial treatment + Vacuum</p>
+            <div class="price-row">
+              <span class="price">AED 99</span>
+              <button class="btn">Book Now</button>
+            </div>
+          </div>
+          <div class="offer-card">
+            <div style="font-weight:800;">Full Detail</div>
+            <h4>Full Detail Package</h4>
+            <p>Wash, Wax, Polish, Interior Deep Clean</p>
+            <div class="price-row">
+              <span class="price">AED 199</span>
+              <button class="btn">Book Now</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section tab-content tab-services" style="display:none;">
+        <div class="section-title">Service Types</div>
+        <div class="card-grid">
+          <div class="offer-card">
+            <div style="font-weight:800;">Quick Wash</div>
+            <h4>Quick Wash</h4>
+            <p>Exterior wash, tire shine, window clean</p>
+            <div class="price-row">
+              <span class="price">AED 30</span>
+              <button class="btn">Book</button>
+            </div>
+          </div>
+          <div class="offer-card">
+            <div style="font-weight:800;">Full Polish</div>
+            <h4>Full Polish</h4>
+            <p>Wax, polish, clean interior & exterior</p>
+            <div class="price-row">
+              <span class="price">AED 120</span>
+              <button class="btn">Book</button>
+            </div>
+          </div>
+          <div class="offer-card">
+            <div style="font-weight:800;">AC Sanitization</div>
+            <h4>AC Sanitization</h4>
+            <p>Anti-bacterial treatment for cabin air</p>
+            <div class="price-row">
+              <span class="price">AED 150</span>
+              <button class="btn">Book</button>
+            </div>
+          </div>
+          <div class="offer-card">
+            <div style="font-weight:800;">Interior Deep Clean</div>
+            <h4>Interior Deep Clean</h4>
+            <p>Steam clean, leather treatment, odor removal</p>
+            <div class="price-row">
+              <span class="price">AED 180</span>
+              <button class="btn">Book</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    <section class="section tab-content tab-wallet" style="display:none;">
+      <div class="section-title">Wallet</div>
+      <div class="wallet-card">
+        <span style="font-weight:700;">Current Balance</span>
+        <div class="wallet-balance">AED 250.00</div>
+        <div class="wallet-actions">
+          <button class="btn wallet-topup" data-amount="50">+ AED 50</button>
+          <button class="btn wallet-topup" data-amount="100">+ AED 100</button>
+          <button class="btn wallet-topup" data-amount="200">+ AED 200</button>
+        </div>
+        <div class="cta-row" style="margin-top:10px;">
+          <button class="ghost-btn">Top-up</button>
+          <button class="ghost-btn">Transactions</button>
+        </div>
+        </div>
+        <div class="history">
+          <div class="history-row"><span>2025-12-20 • Top Up</span><span>+ AED 100.00</span></div>
+          <div class="history-row"><span>2025-12-18 • Wash - Quick</span><span>- AED 30.00</span></div>
+          <div class="history-row"><span>2025-12-12 • Top Up</span><span>+ AED 200.00</span></div>
+        </div>
+      </section>
+
+      <section class="section tab-content tab-qr" style="display:none;">
+        <div class="section-title">QR</div>
+        <div class="offer-card" style="text-align:center;">
+          <h4>Scan to Pay</h4>
+          <img src="qr.png" alt="QR Code" style="width: 200px; height: 200px; object-fit: contain; margin: 10px auto 16px; background: #0f172a; border-radius: 12px; padding: 10px;">
+          <p style="color: var(--muted); margin: 0;">Your wallet balance is AED 143.00</p>
+        </div>
+      </section>
+
+      <section class="section tab-content tab-more" style="display:none;">
+        <div class="section-title">More</div>
+        <div class="card-grid">
+          <div class="offer-card">
+            <h4>Support</h4>
+            <p>Chat with us for help.</p>
+          </div>
+          <div class="offer-card">
+            <h4>Locations</h4>
+            <p>Find nearby wash stations.</p>
+          </div>
+          <div class="offer-card">
+            <h4>Transactions</h4>
+            <p>View your recent activity.</p>
+            <button class="btn" id="openTransactions">View</button>
+          </div>
+          <div class="offer-card">
+            <h4>Login</h4>
+            <p>Access your account.</p>
+            <button class="btn" id="openLogin">Login</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="offers">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M16 3h-3a1 1 0 0 0-1 1v3h5V4a1 1 0 0 0-1-1Z"></path></svg>
+        <span>Offers</span>
+      </button>
+      <button class="tab-btn" data-tab="services">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3 8 4-16 3 8h4"></path></svg>
+        <span>Services</span>
+      </button>
+      <button class="tab-btn" data-tab="wallet">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><path d="M16 12h.01"></path></svg>
+        <span>Wallet</span>
+      </button>
+      <button class="tab-btn" data-tab="qr">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h4v4H3zM17 3h4v4h-4zM3 17h4v4H3zM10 3h4v4h-4zM10 10h4v4h-4zM17 10h4v4h-4zM10 17h4v4h-4zM17 17h4v4h-4z"></path></svg>
+        <span>QR</span>
+      </button>
+      <button class="tab-btn" data-tab="more">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg>
+        <span>More</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Transactions Modal -->
+  <div class="modal-overlay" id="transactionsModal">
+    <div class="modal-card" style="width:min(360px,100%); text-align:left;">
+      <button class="modal-close" id="closeTransactions">&times;</button>
+      <h3>My Transactions</h3>
+      <p style="color: var(--muted);">Demo user: customer / 123</p>
+      <div class="history">
+        <div class="history-row"><span>2025-12-20 • Top Up</span><span>+ AED 100.00</span></div>
+        <div class="history-row"><span>2025-12-18 • Wash - Quick</span><span>- AED 30.00</span></div>
+        <div class="history-row"><span>2025-12-12 • Top Up</span><span>+ AED 200.00</span></div>
+        <div class="history-row"><span>2025-12-10 • Interior Detail</span><span>- AED 250.00</span></div>
+      </div>
+      <button class="btn" id="closeTransactionsBottom" style="margin-top:12px;">Close</button>
+    </div>
+  </div>
+
+  <!-- Login Modal -->
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal-card" style="width:min(360px,100%); text-align:left;">
+      <h3>Login</h3>
+      <div style="display:flex; flex-direction:column; gap:12px; text-align:left;">
+        <div>
+          <label style="display:block; color: var(--muted); margin-bottom:6px;">Email or Mobile</label>
+          <input type="text" id="loginUser" placeholder="you@example.com" style="width:100%; padding:12px; border-radius:12px; border:1px solid var(--border); background: #0f172a; color: var(--text);">
+        </div>
+        <div>
+          <label style="display:block; color: var(--muted); margin-bottom:6px;">Password</label>
+          <input type="password" id="loginPass" placeholder="••••••••" style="width:100%; padding:12px; border-radius:12px; border:1px solid var(--border); background: #0f172a; color: var(--text);">
+        </div>
+        <button class="btn" id="loginSubmit">Sign In</button>
+        <button class="btn" id="closeLoginBottom" style="background:#1e293b; color: var(--text);">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top-up Modal -->
+  <div class="modal-overlay" id="topupModal">
+    <div class="modal-card" style="width:min(360px,100%); text-align:left;">
+      <button class="modal-close" id="closeTopup">&times;</button>
+      <h3>Choose Payment</h3>
+      <p style="color: var(--muted);">Pay AED <span id="topupAmountLabel">0</span>.00</p>
+      <div class="card-grid" style="grid-template-columns: 1fr; gap: 10px;">
+        <button class="btn" id="payApple">Apple Pay</button>
+        <button class="btn" id="payCard">Card</button>
+      </div>
+      <p id="topupMessage" style="color: var(--muted); margin-top: 12px;"></p>
+    </div>
+  </div>
+
+  <script>
+    // Hero slider
+    const slides = Array.from(document.querySelectorAll('.hero-slide'));
+    let idx = 0;
+    setInterval(() => {
+      slides[idx].classList.remove('active');
+      idx = (idx + 1) % slides.length;
+      slides[idx].classList.add('active');
+    }, 5000);
+
+    // Tabs
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+    const tabMap = {
+      offers: document.querySelector('.tab-offers'),
+      services: document.querySelector('.tab-services'),
+      wallet: document.querySelector('.tab-wallet'),
+      qr: document.querySelector('.tab-qr'),
+      more: document.querySelector('.tab-more')
+    };
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.classList.remove('active'));
+        Object.values(tabMap).forEach(el => {
+          if (el) {
+            el.classList.remove('active');
+            el.style.display = 'none';
+          }
+        });
+        const key = btn.dataset.tab;
+        btn.classList.add('active');
+        if (tabMap[key]) {
+          tabMap[key].classList.add('active');
+          tabMap[key].style.display = 'block';
+        }
+      });
+    });
+
+    // Transactions Modal
+    const transactionsModal = document.getElementById('transactionsModal');
+    const openTransactions = document.getElementById('openTransactions');
+    const closeTransactions = document.getElementById('closeTransactions');
+    const closeTransactionsBottom = document.getElementById('closeTransactionsBottom');
+    openTransactions?.addEventListener('click', (e) => { e.preventDefault(); transactionsModal?.classList.add('active'); });
+    closeTransactions?.addEventListener('click', () => transactionsModal?.classList.remove('active'));
+    closeTransactionsBottom?.addEventListener('click', () => transactionsModal?.classList.remove('active'));
+    transactionsModal?.addEventListener('click', (e) => { if (e.target === transactionsModal) transactionsModal.classList.remove('active'); });
+
+    // Login Modal
+    const loginModal = document.getElementById('loginModal');
+    const closeLoginBottom = document.getElementById('closeLoginBottom');
+    const openLoginBtn = document.getElementById('openLogin');
+    openLoginBtn?.addEventListener('click', (e) => { e.preventDefault(); loginModal?.classList.add('active'); });
+    closeLoginBottom?.addEventListener('click', () => loginModal?.classList.remove('active'));
+    loginModal?.addEventListener('click', (e) => { if (e.target === loginModal) loginModal.classList.remove('active'); });
+
+    // Top-up modal
+    const walletButtons = document.querySelectorAll('.wallet-topup');
+    const topupModal = document.getElementById('topupModal');
+    const closeTopup = document.getElementById('closeTopup');
+    const topupAmountLabel = document.getElementById('topupAmountLabel');
+    const topupMessage = document.getElementById('topupMessage');
+    const payApple = document.getElementById('payApple');
+    const payCard = document.getElementById('payCard');
+    let pendingAmount = 0;
+
+    walletButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        pendingAmount = Number(btn.dataset.amount || 0);
+        if (topupAmountLabel) topupAmountLabel.textContent = pendingAmount.toFixed(0);
+        if (topupMessage) topupMessage.textContent = '';
+        topupModal?.classList.add('active');
+      });
+    });
+    const completeTopup = () => {
+      if (topupMessage) topupMessage.textContent = 'You have successfully recharged your wallet';
+    };
+    payApple?.addEventListener('click', completeTopup);
+    payCard?.addEventListener('click', completeTopup);
+    closeTopup?.addEventListener('click', () => {
+      topupModal?.classList.remove('active');
+    });
+    topupModal?.addEventListener('click', (e) => { if (e.target === topupModal) topupModal.classList.remove('active'); });
+  </script>
+</body>
+</html>
